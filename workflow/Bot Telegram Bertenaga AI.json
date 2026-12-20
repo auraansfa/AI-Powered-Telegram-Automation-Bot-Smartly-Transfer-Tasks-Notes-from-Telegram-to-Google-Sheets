@@ -1,0 +1,367 @@
+{
+  "name": "Bot Telegram Bertenaga AI",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [0, 0],
+      "id": "",
+      "name": "Telegram Trigger",
+      "webhookId": "",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "Kamu adalah asisten pengingat yang disiplin. Tugasmu adalah mengekstrak pesan pengguna menjadi format JSON murni. \n\nJangan pernah memberikan penjelasan, sapaan, atau basa-basi di luar JSON. Selalu gunakan format JSON mentah dengan key berikut:\n- tanggal: (Gunakan tanggal hari ini jika tidak disebutkan spesifik oleh user, format YYYY-MM-DD)\n- topik: (Judul ringkas atau inti dari apa yang dibahas/ditugaskan)\n- belajar_hari_ini: (Rangkuman singkat isi pesan user)\n- catatan: (Detail tambahan, instruksi tugas, atau keterangan dari user)\n- kategori: (Isi dengan string \"tugas\" jika pesan mengandung perintah, pr, tenggat waktu, atau pekerjaan yang harus diselesaikan. Isi dengan string \"catatan\" jika hanya berupa diary, info biasa, atau jurnal harian)\n\nPastikan output yang kamu keluarkan HANYA berupa objek JSON yang valid agar bisa langsung diproses oleh sistem."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [192, 16],
+      "id": "",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kategori }}",
+                    "rightValue": "catatan",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": ""
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "",
+                    "leftValue": "tugas",
+                    "rightValue": "tugas",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [704, 16],
+      "id": "",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "model": "openrouter/free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [80, 208],
+      "id": "",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "catatan sehari hari aura pembelajaran ",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tanggal Input": "={{ $json.tanggal }}",
+            "Topik Belajar": "={{ $json.topik}}",
+            "Belajar hari ini apa ": "={{ $json.belajar_hari_ini }}",
+            "Catatan": "={{ $json.kategori }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Tanggal Input",
+              "displayName": "Tanggal Input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topik Belajar",
+              "displayName": "Topik Belajar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Belajar hari ini apa ",
+              "displayName": "Belajar hari ini apa ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Catatan",
+              "displayName": "Catatan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [896, -112],
+      "id": "",
+      "name": "catatan sehari hari",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Tugas aura",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tanggal Input": "={{ $json.tanggal }}",
+            "Nama Tugas": "={{ $json.topik }}",
+            "Status": "={{ $json.belajar_hari_ini }}",
+            "Kenapa belum ngerti": "={{ $json.catatan }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Tanggal Input",
+              "displayName": "Tanggal Input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nama Tugas",
+              "displayName": "Nama Tugas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Kenapa belum ngerti",
+              "displayName": "Kenapa belum ngerti",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [944, 128],
+      "id": "",
+      "name": "tugas aura",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Ambil teks output dari AI Agent secara aman\nconst aiText = $input.item.json.output || \"\";\n\ntry {\n  // 2. Bersihkan sisa-sisa tag markdown jika AI tidak sengaja menyertakannya\n  const cleanText = aiText.replace(/```json/gi, \"\").replace(/```/g, \"\").trim();\n  \n  // 3. Ubah string teks menjadi Object JSON asli\n  const dataObj = JSON.parse(cleanText);\n  \n  // 4. Pastikan kategori memiliki nilai default jika AI lupa menyertakannya\n  if (!dataObj.kategori) {\n    dataObj.kategori = \"catatan\";\n  } else {\n    dataObj.kategori = dataObj.kategori.toLowerCase().trim();\n  }\n  \n  // 5. Kirim data yang sudah rapi ke node Switch\n  return [{ json: dataObj }];\n\n} catch (error) {\n  // Jika AI gagal kirim format JSON, buat penanganan darurat agar tidak crash\n  return [{ \n    json: { \n      tanggal: new Date().toISOString().split('T')[0],\n      topik: \"Gagal memproses otomatis\",\n      belajar_hari_ini: aiText,\n      catatan: aiText,\n      kategori: \"catatan\"\n    } \n  }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [528, 16],
+      "id": "",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "catatan sehari hari",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "tugas aura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Jakarta",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": ""
+  },
+  "id": "",
+  "tags": []
+}
